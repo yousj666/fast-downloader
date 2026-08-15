@@ -13,11 +13,39 @@ def app_dir():
     return os.path.dirname(os.path.abspath(__file__))
 
 
+def user_download_dir():
+    """默认下载目录：优先系统「下载」文件夹（普通用户最熟悉），
+    失败则回退到程序目录下的 downloads 子目录。"""
+    candidates = []
+    # Windows 已知文件夹：Downloads
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+        try:
+            buf = ctypes.create_unicode_buffer(260)
+            # FOLDERID_Downloads = {374DE290-123F-4565-9164-39C4925E467B}
+            if ctypes.windll.shell32.SHGetFolderPathW(None, 0x0004, None, 0, buf) == 0:
+                candidates.append(buf.value)
+        except Exception:  # noqa: BLE001
+            pass
+    # 通用回退：~ / Downloads
+    candidates.append(os.path.join(os.path.expanduser("~"), "Downloads"))
+    # 最终回退：程序目录 / downloads
+    candidates.append(os.path.join(app_dir(), "downloads"))
+
+    for d in candidates:
+        if d:
+            try:
+                os.makedirs(d, exist_ok=True)
+                return d
+            except OSError:  # noqa: BLE001
+                continue
+    return candidates[-1]
+
+
 BASE_DIR = app_dir()
 TOOLS_DIR = os.path.join(BASE_DIR, "tools")
-DOWNLOAD_DIR = os.path.join(BASE_DIR, "downloads")
-
-os.makedirs(DOWNLOAD_DIR, exist_ok=True)
+DOWNLOAD_DIR = user_download_dir()
 
 YTDLP = os.path.join(TOOLS_DIR, "yt-dlp.exe")
 ARIA2C = os.path.join(TOOLS_DIR, "aria2c.exe")

@@ -3,6 +3,8 @@
 
 import os
 import queue
+import subprocess
+import sys
 import threading
 import tkinter as tk
 from tkinter import ttk, messagebox
@@ -118,6 +120,8 @@ class App:
         bottom.pack(fill="x", padx=pad, pady=(6, pad))
         self.proxy_label = ttk.Label(bottom, text="代理：%s（国外自动走代理）" % config.DEFAULT_PROXY)
         self.proxy_label.pack(side="left")
+        self.open_btn = ttk.Button(bottom, text="打开下载文件夹", command=self.open_download_dir)
+        self.open_btn.pack(side="right", padx=(0, 8))
         self.dl_btn = ttk.Button(bottom, text="下载选中格式", style="Accent.TButton", command=self.start_download)
         self.dl_btn.pack(side="right")
         self.progress = ttk.Progressbar(self.root, mode="determinate")
@@ -137,6 +141,20 @@ class App:
         self.log.insert("end", text + "\n")
         self.log.see("end")
         self.log.configure(state="disabled")
+
+    def open_download_dir(self):
+        """在资源管理器中打开下载目录"""
+        try:
+            d = config.DOWNLOAD_DIR
+            os.makedirs(d, exist_ok=True)
+            if os.name == "nt":
+                os.startfile(d)  # noqa: S606
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", d])
+            else:
+                subprocess.Popen(["xdg-open", d])
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror("打开失败", "无法打开下载目录：%s" % e)
 
     # ── 解析 ──────────────────────────────────────────────
     def start_parse(self):
@@ -232,7 +250,8 @@ class App:
                     self.busy = False
                     self.dl_btn.config(state="normal")
                     self.progress.config(value=100)
-                    self._log("全部完成！文件保存在 downloads 目录")
+                    self._log("全部完成！文件保存在：%s" % config.DOWNLOAD_DIR)
+                    messagebox.showinfo("下载完成", "视频已保存到：\n%s\n\n可点击下方「打开下载文件夹」查看。" % config.DOWNLOAD_DIR)
                 elif kind == "error":
                     self.busy = False
                     self.dl_btn.config(state="normal")

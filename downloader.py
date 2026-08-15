@@ -84,8 +84,6 @@ class VideoDownloader:
         cmd = [
             config.YTDLP,
             "-f", format_selector,
-            "--external-downloader", config.ARIA2C,
-            "--external-downloader-args", self.ARIA2_ARGS,
             "--concurrent-fragments", "16",
             "--ffmpeg-location", config.FFMPEG,
             "--merge-output-format", "mp4",
@@ -95,7 +93,12 @@ class VideoDownloader:
             "--socket-timeout", "30",
         ]
         if use_proxy:
+            # 国外站走 socks5 代理：aria2 不支持 socks5，改用 yt-dlp 内置下载器 + 分段加速
             cmd += ["--proxy", self.proxy]
+        else:
+            # 国内站直连：用 aria2 多线程加速
+            cmd += ["--external-downloader", config.ARIA2C,
+                    "--external-downloader-args", self.ARIA2_ARGS]
         cmd += ["-o", "%s/%%(title)s.%%(ext)s" % self.download_dir, url]
 
         if status_callback:
@@ -232,9 +235,10 @@ class VideoDownloader:
         return "%sp" % height
 
     def _build_selector(self, height, fps):
-        if fps > 0:
-            return "bestvideo[height<=%d][fps<=%d]+bestaudio/best[height<=%d]" % (height, fps, height)
-        return "bestvideo[height<=%d]+bestaudio/best[height<=%d]" % (height, height)
+        # 避免 av01（av1）高码率格式（无 cookie 常 403），优先 avc1/vp9
+        fps_part = "[fps<=%d]" % fps if fps > 0 else ""
+        return ("bestvideo[height<=%d]%s[vcodec!=av01]+bestaudio/"
+                "best[height<=%d]/best") % (height, fps_part, height)
 
     def _parse_progress(self, line):
         m = re.search(r"\[download\]\s+(\d+\.?\d*)%", line)

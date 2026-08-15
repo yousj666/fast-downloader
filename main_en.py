@@ -3,6 +3,8 @@
 
 import os
 import queue
+import subprocess
+import sys
 import threading
 import tkinter as tk
 from tkinter import ttk, messagebox
@@ -139,6 +141,8 @@ class App:
         bottom.pack(fill="x", padx=pad, pady=(6, pad))
         self.proxy_label = ttk.Label(bottom, text="Proxy: %s (auto for foreign sites)" % config.DEFAULT_PROXY)
         self.proxy_label.pack(side="left")
+        self.open_btn = ttk.Button(bottom, text="Open Folder", command=self.open_download_dir)
+        self.open_btn.pack(side="right", padx=(0, 8))
         self.dl_btn = ttk.Button(bottom, text="Download Selected", style="Accent.TButton", command=self.start_download)
         self.dl_btn.pack(side="right")
         self.progress = ttk.Progressbar(self.root, mode="determinate")
@@ -158,6 +162,20 @@ class App:
         self.log.insert("end", text + "\n")
         self.log.see("end")
         self.log.configure(state="disabled")
+
+    def open_download_dir(self):
+        """Open the download folder in the file manager"""
+        try:
+            d = config.DOWNLOAD_DIR
+            os.makedirs(d, exist_ok=True)
+            if os.name == "nt":
+                os.startfile(d)  # noqa: S606
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", d])
+            else:
+                subprocess.Popen(["xdg-open", d])
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror("Open Failed", "Cannot open download folder: %s" % e)
 
     def start_parse(self):
         url = self.url_var.get().strip()
@@ -248,7 +266,8 @@ class App:
                     self.busy = False
                     self.dl_btn.config(state="normal")
                     self.progress.config(value=100)
-                    self._log("All done! Files saved in downloads folder")
+                    self._log("All done! Files saved in: %s" % config.DOWNLOAD_DIR)
+                    messagebox.showinfo("Download Complete", "Video saved to:\n%s\n\nClick \"Open Folder\" below to view it." % config.DOWNLOAD_DIR)
                 elif kind == "error":
                     self.busy = False
                     self.dl_btn.config(state="normal")

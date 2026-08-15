@@ -48,6 +48,13 @@ python main_en.py    # English
 
 默认代理 `socks5://127.0.0.1:10808`（v2rayN 默认）。如需修改，编辑 `config.py` 的 `DEFAULT_PROXY`。
 
+### 📁 下载文件保存位置
+
+下载的视频默认保存到系统的 **「下载」文件夹**（`C:\Users\<用户名>\Downloads`），启动时自动创建，无需手动建目录。
+
+- 下载完成后会弹窗显示完整路径，也可点击界面右下角 **「打开下载文件夹」** 按钮直接定位。
+- 若系统「下载」文件夹不可用（如被锁定），会自动回退到程序目录下的 `downloads` 子目录。
+
 ### 🛡️ 说明
 
 - AI 增强（8K / 240帧）需要 **独立显卡（Vulkan）**，且极慢（1 分钟视频约需几十分钟）
@@ -94,6 +101,13 @@ python main_en.py    # English
 ### ⚙️ Proxy
 
 Default proxy `socks5://127.0.0.1:10808` (v2rayN default). Edit `config.py` to change.
+
+### 📁 Where downloads go
+
+Videos are saved to your system **Downloads** folder (`C:\Users\<username>\Downloads`), created automatically — no manual folder setup needed.
+
+- A dialog shows the full path when finished; you can also click **"Open Folder"** (bottom-right) to jump there.
+- If the system Downloads folder is unavailable, it falls back to a `downloads` subfolder next to the app.
 
 ### 🛡️ Notes
 
