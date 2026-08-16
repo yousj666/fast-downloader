@@ -18,6 +18,17 @@ A video downloader for 1000+ sites (YouTube, TikTok, Bilibili, etc.) with **aria
 - 🎞️ **自选画质**：360p ~ 8K，自动列出可用格式，选最高画质
 - 🔥 **AI 增强**：源没有 8K 时用 Real-ESRGAN 超分到 8K；源没有 240帧时用 RIFE 插帧到 240fps
 - 🖥️ **中英文双语**：`DiskCleaner 风格`的现代界面
+- 🧩 **配套浏览器扩展**（`extension/` 目录）：Chrome/Edge 都能装，点图标自动解析当前页面的视频，直接下载到系统下载文件夹；m3u8 流媒体一键复制链接丢给桌面版下载
+
+### 🧩 浏览器扩展（Chrome / Edge）
+
+1. 打开 `extension` 文件夹（或下载扩展 zip 解压）
+2. Chrome/Edge 地址栏输入 `chrome://extensions` 回车
+3. 右上角打开**「开发者模式」**
+4. 点**「加载已解压的扩展程序」** → 选择 `extension` 文件夹
+5. 打开任意视频页面 → 点工具栏的扩展图标 → 自动解析 → 点「下载」
+
+> 直接下载的 mp4/webm 会存到系统默认下载文件夹；m3u8 流媒体请点「复制」，粘贴到桌面版下载器处理。
 
 ### 📦 使用方法
 
@@ -72,6 +83,7 @@ python main_en.py    # English
 - 🎞️ **Quality selection**: 360p ~ 8K, pick the highest available
 - 🔥 **AI enhancement**: upscale to 8K with Real-ESRGAN when not native; interpolate to 240fps with RIFE
 - 🖥️ **Bilingual UI**: Chinese & English
+- 🧩 **Browser extension** (`extension/`): load in Chrome/Edge, click the icon to scan the current page for videos and download directly to your Downloads folder; copy m3u8 links for the desktop app
 
 ### 📦 Usage
 

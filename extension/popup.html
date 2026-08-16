@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Fast Downloader Helper</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="header">
+    <span class="title">⬇ Fast Downloader Helper</span>
+    <button id="langBtn" class="ghost">中文</button>
+  </header>
+
+  <div class="status" id="status">Scanning…</div>
+
+  <main id="list" class="list"></main>
+
+  <div id="empty" class="empty" hidden>
+    🎬 No video found on this page.<br>
+    <span class="sub">Try a page that plays video, then open this popup again.</span>
+  </div>
+
+  <footer class="footer">
+    <button id="btnRescan" class="btn">⟳ Rescan</button>
+    <span class="tip">m3u8 streams: copy link → use the desktop downloader</span>
+  </footer>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="popup.js"></script>
+</body>
+</html>
