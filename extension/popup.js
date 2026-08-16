@@ -10,9 +10,12 @@ const I18N = {
     rescan: '⟳ Rescan',
     download: 'Download',
     copy: 'Copy',
+    desktop: 'Desktop',
     copied: 'Copied ✓',
     downloading: 'Download started',
     fail: 'Download failed',
+    sentDesktop: 'Sent to desktop app ✓',
+    needDesktop: 'Open the desktop app first',
     tip: 'm3u8 streams: copy link → use the desktop downloader',
   },
   zh: {
@@ -23,9 +26,12 @@ const I18N = {
     rescan: '⟳ 重新解析',
     download: '下载',
     copy: '复制',
+    desktop: '桌面版',
     copied: '已复制 ✓',
     downloading: '已开始下载',
     fail: '下载失败',
+    sentDesktop: '已发送到桌面版 ✓',
+    needDesktop: '请先打开桌面版程序',
     tip: 'm3u8 流媒体：复制链接 → 用桌面版下载器',
   },
 };
@@ -45,6 +51,7 @@ function showToast(msg) {
 function applyI18n() {
   document.getElementById('langBtn').textContent = t('lang');
   document.getElementById('btnRescan').textContent = t('rescan');
+  document.getElementById('footTip').textContent = t('tip');
 }
 
 async function getActiveTab() {
@@ -126,20 +133,40 @@ function render(found) {
         <div class="name" title="${name}">${name}</div>
         <div class="meta">${it.url.slice(0, 80)}</div>
       </div>
+      <button class="btn" data-act="desktop" title="Fast Downloader">💻</button>
       ${isHls
         ? `<button class="btn" data-act="copy">${t('copy')}</button>`
         : `<button class="btn primary" data-act="dl">${t('download')}</button>`}
     `;
-    const btn = div.querySelector('button');
-    btn.addEventListener('click', (e) => {
+    div.querySelector('[data-act="desktop"]').addEventListener('click', (e) => {
       e.stopPropagation();
-      if (btn.dataset.act === 'copy') {
+      sendToDesktop(it.url);
+    });
+    const actBtn = div.querySelector('[data-act="copy"], [data-act="dl"]');
+    actBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (actBtn.dataset.act === 'copy') {
         navigator.clipboard.writeText(it.url).then(() => showToast(t('copied'))).catch(() => showToast(t('fail')));
       } else {
         download(it);
       }
     });
     list.appendChild(div);
+  }
+}
+
+/* 发送到桌面版：走本地 8765 接口，由桌面程序下载到它的下载目录 */
+async function sendToDesktop(url) {
+  try {
+    const resp = await fetch('http://127.0.0.1:8765/download', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url }),
+    });
+    if (resp.ok) showToast(t('sentDesktop'));
+    else showToast(t('fail'));
+  } catch (e) {
+    showToast(t('needDesktop'));
   }
 }
 

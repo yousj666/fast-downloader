@@ -30,6 +30,7 @@ class App:
         self._setup_style()
         self._build_ui()
         self.root.after(100, self._poll_queue)
+        self._start_http_server()
 
     # ── 样式 ──────────────────────────────────────────────
     def _setup_style(self):
@@ -260,6 +261,64 @@ class App:
         except queue.Empty:
             pass
         self.root.after(100, self._poll_queue)
+
+    # ── 本地接收接口（浏览器扩展「发送到桌面版」用）────
+    def _start_http_server(self):
+        import json as _json
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        class Handler(BaseHTTPRequestHandler):
+            app = None
+
+            def do_POST(self):
+                try:
+                    length = int(self.headers.get("Content-Length", 0))
+                    body = self.rfile.read(length)
+                    data = _json.loads(body.decode("utf-8"))
+                    url = (data.get("url") or "").strip()
+                    if not url:
+                        self._reply(400, "no url")
+                        return
+                    threading.Thread(target=self.app._receive_remote_url,
+                                     args=(url,), daemon=True).start()
+                    self._reply(200, "ok")
+                except Exception as e:  # noqa: BLE001
+                    self._reply(400, str(e))
+
+            def _reply(self, code, text):
+                data = _json.dumps({"ok": code == 200, "message": text}).encode("utf-8")
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def log_message(self, *args):  # noqa: A002 静默访问日志
+                pass
+
+        Handler.app = self
+        try:
+            server = ThreadingHTTPServer(("127.0.0.1", 8765), Handler)
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+        except OSError:
+            pass  # 端口被占用（已开过一个实例）则跳过
+
+    def _receive_remote_url(self, url):
+        """扩展发来的 URL：自动解析并下载最高画质到下载目录"""
+        self.msg_queue.put(("log", "收到扩展请求，开始下载：%s" % url))
+        try:
+            info = self.dl.fetch_video_info(url)
+            if not info.get("resolution_options"):
+                self.msg_queue.put(("log", "扩展下载：未能解析出可用格式"))
+                return
+            opt = info["resolution_options"][-1]  # 默认最高画质
+            self.msg_queue.put(("log", "扩展下载：%s（%s）" % (info["title"], opt["display"])))
+            self.dl.download(url, opt["selector"],
+                             progress_callback=lambda p, m: self.msg_queue.put(("progress", p)),
+                             status_callback=lambda m: self.msg_queue.put(("log", m)))
+            self.msg_queue.put(("log", "扩展下载完成，文件保存在：%s" % config.DOWNLOAD_DIR))
+        except Exception as e:  # noqa: BLE001
+            self.msg_queue.put(("log", "扩展下载失败：%s" % e))
 
     def _show_info(self, info):
         proxy_note = "（走代理）" if info["needs_proxy"] else "（直连）"
