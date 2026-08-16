@@ -15,7 +15,9 @@ const I18N = {
     downloading: 'Download started',
     fail: 'Download failed',
     sentDesktop: 'Sent to desktop app ✓',
-    needDesktop: 'Open the desktop app first',
+    needDesktop: 'Bridge not installed — run install_native_host.bat',
+    copyId: 'Copy ID',
+    idCopied: 'Extension ID copied ✓',
     tip: 'm3u8 streams: copy link → use the desktop downloader',
   },
   zh: {
@@ -30,8 +32,10 @@ const I18N = {
     copied: '已复制 ✓',
     downloading: '已开始下载',
     fail: '下载失败',
-    sentDesktop: '已发送到桌面版 ✓',
-    needDesktop: '请先打开桌面版程序',
+    sentDesktop: '已发送下载 ✓',
+    needDesktop: '未装桥接 — 请先运行 install_native_host.bat',
+    copyId: '复制 ID',
+    idCopied: '扩展 ID 已复制 ✓',
     tip: 'm3u8 流媒体：复制链接 → 用桌面版下载器',
   },
 };
@@ -155,16 +159,17 @@ function render(found) {
   }
 }
 
-/* 发送到桌面版：走本地 8765 接口，由桌面程序下载到它的下载目录 */
-async function sendToDesktop(url) {
+/* 发送到桌面版：通过原生桥接直接下载到 fast-downloader/downloads（无需打开桌面程序） */
+function sendToDesktop(url) {
   try {
-    const resp = await fetch('http://127.0.0.1:8765/download', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url }),
+    chrome.runtime.sendNativeMessage('com.fast_downloader.helper', { url }, (resp) => {
+      if (chrome.runtime.lastError || !resp) {
+        showToast(t('needDesktop'));
+        return;
+      }
+      if (resp.ok) showToast(t('sentDesktop'));
+      else showToast(t('fail') + ': ' + (resp.error || '').slice(0, 80));
     });
-    if (resp.ok) showToast(t('sentDesktop'));
-    else showToast(t('fail'));
   } catch (e) {
     showToast(t('needDesktop'));
   }
@@ -177,8 +182,9 @@ function download(it) {
   } catch (e) {}
   if (!filename || !/\.[a-z0-9]{2,5}$/i.test(filename)) filename = 'video-' + Date.now() + '.mp4';
   filename = filename.replace(/[\\/:*?"<>|]/g, '_');
+  // 下载到系统下载文件夹下的 FastDownloader 子目录，方便集中管理
   chrome.downloads.download(
-    { url: it.url, filename, conflictAction: 'uniquify' },
+    { url: it.url, filename: 'FastDownloader/' + filename, conflictAction: 'uniquify' },
     (id) => {
       if (chrome.runtime.lastError) showToast(t('fail') + ': ' + chrome.runtime.lastError.message);
       else showToast(t('downloading'));
@@ -189,6 +195,12 @@ function download(it) {
 document.getElementById('btnRescan').addEventListener('click', async () => {
   const tab = await getActiveTab();
   if (tab) scan(tab);
+});
+
+document.getElementById('btnCopyId').addEventListener('click', () => {
+  navigator.clipboard.writeText(chrome.runtime.id)
+    .then(() => showToast(t('idCopied')))
+    .catch(() => showToast(t('fail')));
 });
 
 document.getElementById('langBtn').addEventListener('click', async () => {

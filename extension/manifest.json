@@ -12,11 +12,9 @@
     "activeTab",
     "scripting",
     "downloads",
-    "storage"
+    "storage",
+    "nativeMessaging"
   ],
-  "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'; connect-src http://127.0.0.1:8765"
-  },
   "action": {
     "default_popup": "popup.html",
     "default_title": "Fast Downloader Helper",
